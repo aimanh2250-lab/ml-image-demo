@@ -60,3 +60,8 @@ boxes drawn on the image. In M0 those boxes are faked by the backend.
 > Both servers must run at once: the backend on :8000, the frontend on :5173.
 > The frontend calls the backend at `http://localhost:8000` (see `API_BASE` in
 > `src/App.jsx`).
+
+## Credits
+
+Sample image: [*Cars in traffic in Auckland, New Zealand*](https://commons.wikimedia.org/wiki/File:Cars_in_traffic_in_Auckland,_New_Zealand_-_copyright-free_photo_released_to_public_domain.jpg)
+by Kiwiev — released under **CC0 1.0** (public domain); resized to 1280px for this demo.
