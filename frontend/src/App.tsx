@@ -1,32 +1,42 @@
 import { useState } from 'react'
+import type { ChangeEvent, DragEvent } from 'react'
 import './App.css'
 
 // Where the Python backend lives. In production, set VITE_API_BASE (in Vercel)
 // to the deployed backend URL; locally it falls back to the dev server.
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
 
+type Detection = {
+  label: string
+  confidence: number
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 // A colour per detected class, so vehicle types are easy to tell apart.
-const CLASS_COLORS = {
+const CLASS_COLORS: Record<string, string> = {
   car: '#06b6d4',
   truck: '#f59e0b',
   bus: '#a855f7',
   motorcycle: '#22c55e',
   bicycle: '#ec4899',
 }
-const colorFor = (label) => CLASS_COLORS[label] ?? '#06b6d4'
+const colorFor = (label: string): string => CLASS_COLORS[label] ?? '#06b6d4'
 
 function App() {
-  const [file, setFile] = useState(null)
-  const [previewUrl, setPreviewUrl] = useState(null)
-  const [detections, setDetections] = useState(null)
-  const [modelName, setModelName] = useState(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [detections, setDetections] = useState<Detection[] | null>(null)
+  const [modelName, setModelName] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
-  const [demoNote, setDemoNote] = useState(null)
+  const [error, setError] = useState<string | null>(null)
+  const [demoNote, setDemoNote] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
 
   // Swap in a new image, cleaning up the old preview URL.
-  function useImage(nextFile) {
+  function useImage(nextFile: File) {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setFile(nextFile)
     setPreviewUrl(URL.createObjectURL(nextFile))
@@ -35,7 +45,7 @@ function App() {
     setDemoNote(null)
   }
 
-  function handleFileChange(e) {
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const selected = e.target.files?.[0]
     if (selected) useImage(selected)
   }
@@ -56,15 +66,15 @@ function App() {
     setError('Could not load the sample image.')
   }
 
-  function handleDragOver(e) {
+  function handleDragOver(e: DragEvent<HTMLDivElement>) {
     e.preventDefault()
     setDragActive(true)
   }
-  function handleDragLeave(e) {
+  function handleDragLeave(e: DragEvent<HTMLDivElement>) {
     e.preventDefault()
     setDragActive(false)
   }
-  function handleDrop(e) {
+  function handleDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault()
     setDragActive(false)
     const dropped = e.dataTransfer.files?.[0]
@@ -99,7 +109,7 @@ function App() {
       if (err instanceof TypeError) {
         if (file.name === 'sample.jpg') {
           try {
-            const cached = await fetch('/sample-detections.json').then((r) => r.json())
+            const cached: Detection[] = await fetch('/sample-detections.json').then((r) => r.json())
             setDetections(cached)
             setModelName('yolov8m.pt (cached)')
             setDemoNote(
@@ -117,7 +127,7 @@ function App() {
           )
         }
       } else {
-        setError(err.message)
+        setError((err as Error).message)
       }
     } finally {
       setLoading(false)
