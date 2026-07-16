@@ -10,6 +10,12 @@ node_modules/
 dist/
 .vite/
 
+# Model weights (large; auto-downloaded by ultralytics or copied in locally)
+*.pt
+
+# Local sample image may be real CCTV / client data — keep it out of git
+frontend/public/sample.jpg
+
 # Env / editor / OS
 .env
 .env.*

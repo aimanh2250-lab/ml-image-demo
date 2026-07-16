@@ -6,14 +6,14 @@ bounding boxes are drawn back on the image.
 A portfolio piece: a React front-end talking to my own object-detection model
 (YOLO / OpenVINO).
 
-## Status: M0 - round-trip with a mock detector
+## Status: M1 - real YOLOv8 detector
 
 | Milestone | Goal | State |
 |-----------|------|-------|
-| **M0** | Prove the browser <-> Python round-trip with **fake** boxes | in progress |
-| M1 | Swap the mock for the real YOLO / OpenVINO model | todo |
+| M0 | Prove the browser <-> Python round-trip with **fake** boxes | done |
+| **M1** | Swap the mock for the **real YOLOv8** model | done |
 | M2 | Polish UI (drag-drop, loading spinner, confidence labels) | todo |
-| M3 | Deploy + README GIF | todo |
+| M3 | Deploy + README GIF (needs a privacy-safe sample image) | todo |
 
 ## Architecture
 
@@ -36,7 +36,12 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn main:app --reload --port 8000
 ```
 
-Check it: open http://localhost:8000/health -> `{"status":"ok","mode":"M0-mock"}`
+Check it: open http://localhost:8000/health -> `{"status":"ok","mode":"M1-yolo","model":"yolov8m.pt"}`
+
+The backend loads **YOLOv8** (`yolov8m.pt`) at startup. Put the weights at
+`backend/yolov8m.pt`, or let `ultralytics` auto-download them on first run
+(~50 MB, needs internet once). Override with `MODEL_PATH` (e.g. `yolov8n.pt`
+for faster CPU inference) or `CONF` (confidence threshold, default 0.35).
 
 ## Run the frontend
 

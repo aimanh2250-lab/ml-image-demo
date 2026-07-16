@@ -1,55 +1,82 @@
 """
-ML Image Demo - backend API (M0: mock detector)
+ML Image Demo - backend API (M1: real YOLOv8 detector)
 
-M0 goal: prove the browser <-> Python round-trip. This endpoint accepts an
-uploaded image and returns FAKE bounding boxes so the whole pipeline works
-end-to-end BEFORE we plug in the real YOLO / OpenVINO model in M1.
-
-Boxes are returned in NORMALIZED coordinates (0..1) relative to the image
-width/height, so the frontend can scale them to whatever size it displays the
-image at - neither side needs to know the pixel dimensions.
+Runs a YOLOv8 model (the same family the vehicle-detection system uses) and
+returns detected vehicles as bounding boxes in NORMALIZED (0..1) coordinates,
+ready for the frontend to draw. The frontend is unchanged from M0 - it just
+keys off the `mock` flag, which is now false.
 
 Run (from the backend/ folder):
-    python -m venv .venv
-    .venv\\Scripts\\python -m pip install -r requirements.txt
     .venv\\Scripts\\python -m uvicorn main:app --reload --port 8000
+
+Env overrides:
+    MODEL_PATH   weights to load (default yolov8m.pt; yolov8n.pt is faster)
+    CONF         confidence threshold (default 0.35)
 """
+import io
+import os
+
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from PIL import Image
+from ultralytics import YOLO
 
-app = FastAPI(title="ML Image Demo API", version="0.1.0-M0")
+MODEL_PATH = os.environ.get("MODEL_PATH", "yolov8m.pt")
+CONF = float(os.environ.get("CONF", "0.35"))
 
-# Dev-only: allow any origin so the frontend (file://, :5173, :8000, ...) can
-# call us during development. Tighten to specific origins before deploying.
+# COCO classes we treat as "vehicles" for this demo.
+VEHICLE_CLASSES = {"bicycle", "car", "motorcycle", "bus", "truck"}
+
+app = FastAPI(title="ML Image Demo API", version="0.2.0-M1")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # dev only; tighten before deploying
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Fake, fixed detections returned for ANY image in M0.
-# In M1 we replace this whole block with real model inference.
-_MOCK_DETECTIONS = [
-    {"label": "car",   "confidence": 0.94, "x": 0.09, "y": 0.42, "w": 0.34, "h": 0.40},
-    {"label": "car",   "confidence": 0.87, "x": 0.55, "y": 0.46, "w": 0.30, "h": 0.34},
-    {"label": "truck", "confidence": 0.72, "x": 0.34, "y": 0.12, "w": 0.40, "h": 0.26},
-]
+# Load the model once at import so the first request isn't slow.
+model = YOLO(MODEL_PATH)
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "mode": "M0-mock"}
+    return {"status": "ok", "mode": "M1-yolo", "model": MODEL_PATH}
 
 
 @app.post("/detect")
 async def detect(file: UploadFile = File(...)):
     if not (file.content_type or "").startswith("image/"):
         raise HTTPException(status_code=400, detail="Please upload an image file.")
-    # Read (and discard) the bytes so the request behaves like the real one will.
-    await file.read()
+
+    raw = await file.read()
+    try:
+        img = Image.open(io.BytesIO(raw)).convert("RGB")
+    except Exception:
+        raise HTTPException(status_code=400, detail="Could not read that image.")
+
+    width, height = img.size
+    result = model.predict(img, conf=CONF, verbose=False)[0]
+    names = result.names  # class-id -> label
+
+    detections = []
+    for box in result.boxes:
+        label = names[int(box.cls)]
+        if label not in VEHICLE_CLASSES:
+            continue
+        x1, y1, x2, y2 = (float(v) for v in box.xyxy[0])
+        detections.append({
+            "label": label,
+            "confidence": round(float(box.conf), 3),
+            "x": round(x1 / width, 4),
+            "y": round(y1 / height, 4),
+            "w": round((x2 - x1) / width, 4),
+            "h": round((y2 - y1) / height, 4),
+        })
+
     return {
-        "mock": True,
+        "mock": False,
+        "model": MODEL_PATH,
         "filename": file.filename,
-        "detections": _MOCK_DETECTIONS,
+        "detections": detections,
     }

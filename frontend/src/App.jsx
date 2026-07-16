@@ -26,15 +26,21 @@ function App() {
     if (selected) useImage(selected)
   }
 
-  // Load the bundled sample image so the demo works with one click.
+  // Load a bundled sample image so the demo works with one click. Prefer a real
+  // photo (sample.jpg) if present; fall back to the built-in sample.svg.
   async function handleSample() {
-    try {
-      const res = await fetch('/sample.svg')
-      const blob = await res.blob()
-      useImage(new File([blob], 'sample.svg', { type: blob.type || 'image/svg+xml' }))
-    } catch {
-      setError('Could not load the sample image.')
+    for (const src of ['/sample.jpg', '/sample.svg']) {
+      try {
+        const res = await fetch(src)
+        if (!res.ok) continue
+        const blob = await res.blob()
+        useImage(new File([blob], src.slice(1), { type: blob.type || 'image/*' }))
+        return
+      } catch {
+        // try the next candidate
+      }
     }
+    setError('Could not load the sample image.')
   }
 
   async function handleDetect() {
