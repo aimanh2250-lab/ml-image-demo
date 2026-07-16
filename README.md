@@ -6,19 +6,21 @@ bounding boxes are drawn back on the image.
 A portfolio piece: a React front-end talking to my own object-detection model
 (YOLO / OpenVINO).
 
-## Status: M2 - polished UI
+![ML Image Demo — YOLOv8 detecting vehicles in a traffic scene](docs/demo.gif)
+
+## Status: M3 - deployed
 
 | Milestone | Goal | State |
 |-----------|------|-------|
 | M0 | Prove the browser <-> Python round-trip with **fake** boxes | done |
 | M1 | Swap the mock for the **real YOLOv8** model | done |
-| **M2** | Polish: drag-drop, loading spinner, per-class box colours | done |
-| M3 | Deploy + README GIF (needs a privacy-safe sample image) | todo |
+| M2 | Polish: drag-drop, loading spinner, per-class box colours | done |
+| **M3** | Deploy the frontend to Vercel + demo GIF | done |
 
 ## Architecture
 
 ```
-Browser (React)  --POST image-->  FastAPI /detect  -->  (M1: YOLO / OpenVINO)
+Browser (React)  --POST image-->  FastAPI /detect  -->  YOLOv8 (Ultralytics)
       ^                                                        |
       +----------  JSON: [{label, confidence, x,y,w,h}]  <-----+
    draws boxes over the image
@@ -54,44 +56,34 @@ npm run dev
 ```
 
 Open the URL it prints (default http://localhost:5173). Click **Try a sample**
-(or choose your own image), then **Detect** - you should see three labelled
-boxes drawn on the image. In M0 those boxes are faked by the backend.
+(or choose your own image), then **Detect** — the YOLOv8 model runs on the
+backend and the detected vehicles are drawn on the image.
 
 > Both servers must run at once: the backend on :8000, the frontend on :5173.
-> The frontend calls the backend at `http://localhost:8000` (see `API_BASE` in
-> `src/App.jsx`).
+> The frontend calls the backend at `VITE_API_BASE` (default `http://localhost:8000`;
+> see `src/App.jsx`).
 
 ## Deploy
 
-Two pieces: the **frontend** goes to Vercel, the **backend** to a free Hugging
-Face Docker Space (it handles the ~1.5 GB torch/YOLO image).
+The React frontend deploys free to **Vercel**. The detection backend (PyTorch +
+YOLOv8) needs a server with ~1.5 GB of RAM, which free tiers don't really offer,
+so it isn't hosted. Instead:
 
-### 1. Backend → Hugging Face Space
-1. Sign up at https://huggingface.co, then create a Space at https://huggingface.co/new-space.
-2. Pick **SDK: Docker** (blank template), **CPU basic** (free). Name it `ml-image-demo`.
-3. Upload these four files from `backend/` (Files → Add file → Upload files):
-   `Dockerfile`, `main.py`, `requirements.txt`, `README.md`.
-   Do **not** upload `.venv/` or `yolov8m.pt` — the image installs torch and
-   downloads the model itself.
-4. It builds automatically (first build ~5–10 min). When it says **Running**, your
-   backend URL is `https://<your-hf-username>-ml-image-demo.hf.space`.
-   Test it: open `<that URL>/health` → `{"status":"ok",...}`.
+- **On the live site**, the bundled sample shows a **cached** detection result,
+  so the demo still displays real boxes without a backend. Your own uploads need
+  the backend running locally (see [Run the backend](#run-the-backend)).
+- **Full experience:** clone the repo and run both servers (above).
 
-### 2. Frontend → Vercel
+### Frontend → Vercel
 1. Sign up at https://vercel.com → **Add New… → Project** → import
    `aimanh2250-lab/ml-image-demo`.
 2. Set **Root Directory** = `frontend` and **Framework Preset** = `Vite`
-   (leave build command / output dir at their defaults).
-3. Add an **Environment Variable**: `VITE_API_BASE` = your HF Space URL from step 1.
-4. **Deploy**. Your live demo is the `*.vercel.app` URL Vercel gives you.
+   (leave the build command / output dir at their defaults).
+3. **Deploy**. Your live demo is the `*.vercel.app` URL Vercel gives you.
 
-### Notes
-- The free HF Space **sleeps after ~48 h idle**; the first request after it sleeps
-  takes ~30–60 s to wake, then it's fast again.
-- Changed `VITE_API_BASE` later? **Redeploy** on Vercel — Vite bakes env vars in at
-  build time.
-- Backend runs `yolov8m.pt` by default. For faster (but slightly less thorough)
-  detection, set `MODEL_PATH=yolov8n.pt` in the Space's **Variables**.
+> A ready-to-deploy backend `Dockerfile` lives in [`backend/`](backend/) for any
+> Docker host (Google Cloud Run, Render, a paid Hugging Face Space, …) if you
+> later want the hosted demo to run custom uploads too.
 
 ## Credits
 

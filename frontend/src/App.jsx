@@ -22,6 +22,7 @@ function App() {
   const [modelName, setModelName] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [demoNote, setDemoNote] = useState(null)
   const [dragActive, setDragActive] = useState(false)
 
   // Swap in a new image, cleaning up the old preview URL.
@@ -31,6 +32,7 @@ function App() {
     setPreviewUrl(URL.createObjectURL(nextFile))
     setDetections(null)
     setError(null)
+    setDemoNote(null)
   }
 
   function handleFileChange(e) {
@@ -54,7 +56,6 @@ function App() {
     setError('Could not load the sample image.')
   }
 
-  // --- drag and drop ---
   function handleDragOver(e) {
     e.preventDefault()
     setDragActive(true)
@@ -79,6 +80,7 @@ function App() {
     if (!file) return
     setLoading(true)
     setError(null)
+    setDemoNote(null)
     setDetections(null)
     try {
       const form = new FormData()
@@ -92,9 +94,28 @@ function App() {
       setDetections(data.detections ?? [])
       setModelName(data.model ?? null)
     } catch (err) {
-      // fetch() throws a TypeError when it can't reach the server at all.
+      // No backend reachable (e.g. the hosted demo has no server). Fall back to a
+      // cached result for the bundled sample so the live demo still shows boxes.
       if (err instanceof TypeError) {
-        setError(`Couldn't reach the backend at ${API_BASE}. Is it running?`)
+        if (file.name === 'sample.jpg') {
+          try {
+            const cached = await fetch('/sample-detections.json').then((r) => r.json())
+            setDetections(cached)
+            setModelName('yolov8m.pt (cached)')
+            setDemoNote(
+              "Cached result — the detection backend isn't hosted in this live demo. " +
+                'Run it locally (see the repo) to detect your own images.'
+            )
+          } catch {
+            setError(`Couldn't reach the backend at ${API_BASE}.`)
+          }
+        } else {
+          setDemoNote(
+            "The detection backend isn't hosted in this live demo, so custom uploads " +
+              'can’t run here. Hit “Try a sample” for a cached detection, or ' +
+              'run the backend locally (see the repo README).'
+          )
+        }
       } else {
         setError(err.message)
       }
@@ -131,6 +152,7 @@ function App() {
       </div>
 
       {error && <p className="error">{error}</p>}
+      {demoNote && <p className="notice">{demoNote}</p>}
 
       <div
         className={`dropzone ${dragActive ? 'drag' : ''}`}
@@ -141,21 +163,21 @@ function App() {
         {previewUrl ? (
           <div className="stage">
             <img src={previewUrl} alt="uploaded" className="preview" />
-            {detections?.map((d, i) => (
+            {detections?.map((det, i) => (
               <div
                 key={i}
                 className="box"
                 style={{
-                  left: `${d.x * 100}%`,
-                  top: `${d.y * 100}%`,
-                  width: `${d.w * 100}%`,
-                  height: `${d.h * 100}%`,
-                  borderColor: colorFor(d.label),
+                  left: `${det.x * 100}%`,
+                  top: `${det.y * 100}%`,
+                  width: `${det.w * 100}%`,
+                  height: `${det.h * 100}%`,
+                  borderColor: colorFor(det.label),
                 }}
               >
                 <span className="box-label">
-                  <span className="dot" style={{ background: colorFor(d.label) }} />
-                  {d.label} {Math.round(d.confidence * 100)}%
+                  <span className="dot" style={{ background: colorFor(det.label) }} />
+                  {det.label} {Math.round(det.confidence * 100)}%
                 </span>
               </div>
             ))}

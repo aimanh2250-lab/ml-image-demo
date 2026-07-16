@@ -61,6 +61,16 @@ header h1 {
   margin: 0 0 1rem;
 }
 
+.notice {
+  color: #1e40af;
+  background: #dbeafe;
+  border: 1px solid #bfdbfe;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+
 /* Drop target wraps either the empty prompt or the image stage. */
 .dropzone {
   border-radius: 12px;
