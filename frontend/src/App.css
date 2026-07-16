@@ -31,7 +31,6 @@ header h1 {
   border: 1px solid var(--border);
   transition: background 0.15s, border-color 0.15s;
 }
-
 .btn-secondary {
   background: var(--surface);
   color: var(--text);
@@ -39,7 +38,6 @@ header h1 {
 .btn-secondary:hover {
   border-color: var(--accent);
 }
-
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -54,16 +52,6 @@ header h1 {
   cursor: not-allowed;
 }
 
-.badge {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #92400e;
-  background: #fef3c7;
-  border: 1px solid #fde68a;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-}
-
 .error {
   color: #b91c1c;
   background: #fee2e2;
@@ -73,12 +61,39 @@ header h1 {
   margin: 0 0 1rem;
 }
 
+/* Drop target wraps either the empty prompt or the image stage. */
+.dropzone {
+  border-radius: 12px;
+  transition: box-shadow 0.15s;
+}
+.dropzone.drag {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
   color: var(--muted);
   border: 2px dashed var(--border);
   border-radius: 12px;
   padding: 3rem 1rem;
   text-align: center;
+}
+.dropzone.drag .empty {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.empty-icon {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
 }
 
 /* The image + its boxes share one positioning context, so boxes stay aligned
@@ -92,7 +107,6 @@ header h1 {
   overflow: hidden;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
 }
-
 .preview {
   display: block;
   max-width: 100%;
@@ -106,18 +120,48 @@ header h1 {
   border-radius: 2px;
   pointer-events: none;
 }
-
 .box-label {
   position: absolute;
   top: 0;
   left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.72rem;
   line-height: 1.2;
   font-weight: 600;
-  background: var(--box);
-  color: #00201f;
-  padding: 0.1rem 0.35rem;
+  background: rgba(15, 17, 20, 0.82);
+  color: #fff;
+  padding: 0.12rem 0.4rem;
   white-space: nowrap;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* Loading spinner shown over the image while the model runs. */
+.spinner-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.28);
+}
+.spinner {
+  width: 38px;
+  height: 38px;
+  border: 4px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .result-note {

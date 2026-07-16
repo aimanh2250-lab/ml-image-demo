@@ -1,18 +1,29 @@
 import { useState } from 'react'
 import './App.css'
 
-// Where the Python backend lives. In M0 it returns FAKE boxes for any image.
+// Where the Python backend lives.
 const API_BASE = 'http://localhost:8000'
+
+// A colour per detected class, so vehicle types are easy to tell apart.
+const CLASS_COLORS = {
+  car: '#06b6d4',
+  truck: '#f59e0b',
+  bus: '#a855f7',
+  motorcycle: '#22c55e',
+  bicycle: '#ec4899',
+}
+const colorFor = (label) => CLASS_COLORS[label] ?? '#06b6d4'
 
 function App() {
   const [file, setFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [detections, setDetections] = useState(null)
-  const [isMock, setIsMock] = useState(false)
+  const [modelName, setModelName] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [dragActive, setDragActive] = useState(false)
 
-  // Swap in a new image to work with, cleaning up the old preview URL.
+  // Swap in a new image, cleaning up the old preview URL.
   function useImage(nextFile) {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setFile(nextFile)
@@ -26,8 +37,7 @@ function App() {
     if (selected) useImage(selected)
   }
 
-  // Load a bundled sample image so the demo works with one click. Prefer a real
-  // photo (sample.jpg) if present; fall back to the built-in sample.svg.
+  // Load a bundled sample: prefer a real photo (sample.jpg), fall back to svg.
   async function handleSample() {
     for (const src of ['/sample.jpg', '/sample.svg']) {
       try {
@@ -41,6 +51,27 @@ function App() {
       }
     }
     setError('Could not load the sample image.')
+  }
+
+  // --- drag and drop ---
+  function handleDragOver(e) {
+    e.preventDefault()
+    setDragActive(true)
+  }
+  function handleDragLeave(e) {
+    e.preventDefault()
+    setDragActive(false)
+  }
+  function handleDrop(e) {
+    e.preventDefault()
+    setDragActive(false)
+    const dropped = e.dataTransfer.files?.[0]
+    if (!dropped) return
+    if (!dropped.type.startsWith('image/')) {
+      setError('That file is not an image.')
+      return
+    }
+    useImage(dropped)
   }
 
   async function handleDetect() {
@@ -58,7 +89,7 @@ function App() {
       }
       const data = await res.json()
       setDetections(data.detections ?? [])
-      setIsMock(Boolean(data.mock))
+      setModelName(data.model ?? null)
     } catch (err) {
       // fetch() throws a TypeError when it can't reach the server at all.
       if (err instanceof TypeError) {
@@ -96,39 +127,59 @@ function App() {
         >
           {loading ? 'Detecting…' : 'Detect'}
         </button>
-        {isMock && detections && <span className="badge">MOCK boxes (M0)</span>}
       </div>
 
       {error && <p className="error">{error}</p>}
 
-      {previewUrl ? (
-        <div className="stage">
-          <img src={previewUrl} alt="uploaded" className="preview" />
-          {detections?.map((d, i) => (
-            <div
-              key={i}
-              className="box"
-              style={{
-                left: `${d.x * 100}%`,
-                top: `${d.y * 100}%`,
-                width: `${d.w * 100}%`,
-                height: `${d.h * 100}%`,
-              }}
-            >
-              <span className="box-label">
-                {d.label} {Math.round(d.confidence * 100)}%
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="empty">Pick an image (or hit “Try a sample”) to get started.</div>
-      )}
+      <div
+        className={`dropzone ${dragActive ? 'drag' : ''}`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {previewUrl ? (
+          <div className="stage">
+            <img src={previewUrl} alt="uploaded" className="preview" />
+            {detections?.map((d, i) => (
+              <div
+                key={i}
+                className="box"
+                style={{
+                  left: `${d.x * 100}%`,
+                  top: `${d.y * 100}%`,
+                  width: `${d.w * 100}%`,
+                  height: `${d.h * 100}%`,
+                  borderColor: colorFor(d.label),
+                }}
+              >
+                <span className="box-label">
+                  <span className="dot" style={{ background: colorFor(d.label) }} />
+                  {d.label} {Math.round(d.confidence * 100)}%
+                </span>
+              </div>
+            ))}
+            {loading && (
+              <div className="spinner-overlay">
+                <div className="spinner" />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="empty">
+            <svg className="empty-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <circle cx="8.5" cy="9" r="1.5" />
+              <path d="M4 16l4-4 3 3 4-5 5 6" />
+            </svg>
+            <p>Drag an image here, or use the buttons above.</p>
+          </div>
+        )}
+      </div>
 
-      {detections && (
+      {detections && !loading && (
         <p className="result-note">
-          Found {detections.length} object{detections.length === 1 ? '' : 's'}.
-          {isMock && ' These boxes are faked by the backend — the real model comes in M1.'}
+          Found {detections.length} object{detections.length === 1 ? '' : 's'}
+          {modelName ? ` with ${modelName}` : ''}.
         </p>
       )}
     </div>

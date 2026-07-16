@@ -6,13 +6,13 @@ bounding boxes are drawn back on the image.
 A portfolio piece: a React front-end talking to my own object-detection model
 (YOLO / OpenVINO).
 
-## Status: M1 - real YOLOv8 detector
+## Status: M2 - polished UI
 
 | Milestone | Goal | State |
 |-----------|------|-------|
 | M0 | Prove the browser <-> Python round-trip with **fake** boxes | done |
-| **M1** | Swap the mock for the **real YOLOv8** model | done |
-| M2 | Polish UI (drag-drop, loading spinner, confidence labels) | todo |
+| M1 | Swap the mock for the **real YOLOv8** model | done |
+| **M2** | Polish: drag-drop, loading spinner, per-class box colours | done |
 | M3 | Deploy + README GIF (needs a privacy-safe sample image) | todo |
 
 ## Architecture
