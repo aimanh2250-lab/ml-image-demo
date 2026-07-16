@@ -61,6 +61,38 @@ boxes drawn on the image. In M0 those boxes are faked by the backend.
 > The frontend calls the backend at `http://localhost:8000` (see `API_BASE` in
 > `src/App.jsx`).
 
+## Deploy
+
+Two pieces: the **frontend** goes to Vercel, the **backend** to a free Hugging
+Face Docker Space (it handles the ~1.5 GB torch/YOLO image).
+
+### 1. Backend → Hugging Face Space
+1. Sign up at https://huggingface.co, then create a Space at https://huggingface.co/new-space.
+2. Pick **SDK: Docker** (blank template), **CPU basic** (free). Name it `ml-image-demo`.
+3. Upload these four files from `backend/` (Files → Add file → Upload files):
+   `Dockerfile`, `main.py`, `requirements.txt`, `README.md`.
+   Do **not** upload `.venv/` or `yolov8m.pt` — the image installs torch and
+   downloads the model itself.
+4. It builds automatically (first build ~5–10 min). When it says **Running**, your
+   backend URL is `https://<your-hf-username>-ml-image-demo.hf.space`.
+   Test it: open `<that URL>/health` → `{"status":"ok",...}`.
+
+### 2. Frontend → Vercel
+1. Sign up at https://vercel.com → **Add New… → Project** → import
+   `aimanh2250-lab/ml-image-demo`.
+2. Set **Root Directory** = `frontend` and **Framework Preset** = `Vite`
+   (leave build command / output dir at their defaults).
+3. Add an **Environment Variable**: `VITE_API_BASE` = your HF Space URL from step 1.
+4. **Deploy**. Your live demo is the `*.vercel.app` URL Vercel gives you.
+
+### Notes
+- The free HF Space **sleeps after ~48 h idle**; the first request after it sleeps
+  takes ~30–60 s to wake, then it's fast again.
+- Changed `VITE_API_BASE` later? **Redeploy** on Vercel — Vite bakes env vars in at
+  build time.
+- Backend runs `yolov8m.pt` by default. For faster (but slightly less thorough)
+  detection, set `MODEL_PATH=yolov8n.pt` in the Space's **Variables**.
+
 ## Credits
 
 Sample image: [*Cars in traffic in Auckland, New Zealand*](https://commons.wikimedia.org/wiki/File:Cars_in_traffic_in_Auckland,_New_Zealand_-_copyright-free_photo_released_to_public_domain.jpg)

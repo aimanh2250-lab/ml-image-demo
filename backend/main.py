@@ -24,13 +24,17 @@ from ultralytics import YOLO
 MODEL_PATH = os.environ.get("MODEL_PATH", "yolov8m.pt")
 CONF = float(os.environ.get("CONF", "0.35"))
 
+# Comma-separated CORS origins; "*" (default) allows any. In production you can
+# set ALLOWED_ORIGINS to your frontend URL (e.g. the Vercel domain).
+ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",")]
+
 # COCO classes we treat as "vehicles" for this demo.
 VEHICLE_CLASSES = {"bicycle", "car", "motorcycle", "bus", "truck"}
 
-app = FastAPI(title="ML Image Demo API", version="0.2.0-M1")
+app = FastAPI(title="ML Image Demo API", version="0.3.0-M3")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # dev only; tighten before deploying
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )

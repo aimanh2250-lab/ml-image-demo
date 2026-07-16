@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import './App.css'
 
-// Where the Python backend lives.
-const API_BASE = 'http://localhost:8000'
+// Where the Python backend lives. In production, set VITE_API_BASE (in Vercel)
+// to the deployed backend URL; locally it falls back to the dev server.
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
 
 // A colour per detected class, so vehicle types are easy to tell apart.
 const CLASS_COLORS = {
