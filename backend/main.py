@@ -10,8 +10,9 @@ Run (from the backend/ folder):
     .venv\\Scripts\\python -m uvicorn main:app --reload --port 8000
 
 Env overrides:
-    MODEL_PATH   weights to load (default yolov8m.pt; yolov8n.pt is faster)
-    CONF         confidence threshold (default 0.35)
+    MODEL_PATH     weights to load (default yolov8m.pt; yolov8n.pt is faster)
+    CONF           confidence threshold (default 0.35)
+    MAX_UPLOAD_MB  biggest image accepted, in MB (default 10)
 """
 import io
 import os
@@ -23,6 +24,11 @@ from ultralytics import YOLO
 
 MODEL_PATH = os.environ.get("MODEL_PATH", "yolov8m.pt")
 CONF = float(os.environ.get("CONF", "0.35"))
+
+# Biggest upload accepted. Without a cap, one huge file is read whole into
+# memory and handed to the model. Phone photos are usually 2-8 MB.
+MAX_UPLOAD_MB = float(os.environ.get("MAX_UPLOAD_MB", "10"))
+MAX_UPLOAD_BYTES = int(MAX_UPLOAD_MB * 1024 * 1024)
 
 # Comma-separated CORS origins; "*" (default) allows any. In production you can
 # set ALLOWED_ORIGINS to your frontend URL (e.g. the Vercel domain).
@@ -53,7 +59,13 @@ async def detect(file: UploadFile = File(...)):
     if not (file.content_type or "").startswith("image/"):
         raise HTTPException(status_code=400, detail="Please upload an image file.")
 
-    raw = await file.read()
+    # Read at most one byte more than the cap. If that extra byte arrives, the
+    # file is too big, and we never held more than the cap in memory.
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413, detail=f"Image is too large (max {MAX_UPLOAD_MB:g} MB)."
+        )
     try:
         img = Image.open(io.BytesIO(raw)).convert("RGB")
     except Exception:
