@@ -1,5 +1,10 @@
-fastapi
-uvicorn[standard]
-python-multipart
-pillow
-ultralytics
+# Pinned to the versions the app runs with on the dev PC (checked Dec 2026),
+# so a fresh install or a Docker rebuild gets the same code and can't break
+# when a new release changes something. To upgrade: install the new version,
+# run the app, then update the number here.
+# torch/torchvision are pinned in the Dockerfile (CPU-only build).
+fastapi==0.139.0
+uvicorn[standard]==0.51.0
+python-multipart==0.0.32
+pillow==13.0.0
+ultralytics==8.4.47

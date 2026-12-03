@@ -22,8 +22,9 @@ ENV HOME=/home/user \
 WORKDIR /home/user/app
 
 # Install CPU-only torch FIRST so ultralytics doesn't drag in ~1 GB of CUDA wheels.
+# Pinned to the versions the app was tested with, like requirements.txt.
 RUN pip install --no-cache-dir --upgrade pip \
- && pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+ && pip install --no-cache-dir torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu
 
 # App dependencies (ultralytics sees torch already present and won't replace it).
 COPY --chown=user requirements.txt .
